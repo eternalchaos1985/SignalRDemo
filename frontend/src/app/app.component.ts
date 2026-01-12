@@ -41,16 +41,26 @@ import * as signalR from '@microsoft/signalr';
         <!-- Notifications Section -->
         <section class="card">
           <h2>📬 Send Notifications</h2>
-          <p class="description">Push real-time notifications to all connected clients</p>
+          <p class="description">Push real-time notifications to connected clients</p>
           
-          <div class="form-group">
-            <label>Notification Type</label>
-            <select [(ngModel)]="notification.type">
-              <option value="info">Info</option>
-              <option value="success">Success</option>
-              <option value="warning">Warning</option>
-              <option value="error">Error</option>
-            </select>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Notification Type</label>
+              <select [(ngModel)]="notification.type">
+                <option value="info">Info</option>
+                <option value="success">Success</option>
+                <option value="warning">Warning</option>
+                <option value="error">Error</option>
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label>Send To</label>
+              <select [(ngModel)]="notification.target">
+                <option value="all">All Clients</option>
+                <option value="me">Only Me</option>
+              </select>
+            </div>
           </div>
           
           <div class="form-group">
@@ -73,17 +83,44 @@ import * as signalR from '@microsoft/signalr';
           <h2>💬 Live Chat</h2>
           <p class="description">Real-time messaging between connected clients</p>
           
-          <div class="form-group">
-            <label>Your Name</label>
-            <input type="text" [(ngModel)]="chat.username" placeholder="Enter your name">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Your Name</label>
+              <input type="text" [(ngModel)]="chat.username" placeholder="Enter your name">
+            </div>
+            <div class="form-group">
+              <label>Translate To</label>
+              <select [(ngModel)]="chat.targetLanguage">
+                @for (lang of chatLanguages; track lang.code) {
+                  <option [value]="lang.code">{{ lang.name }}</option>
+                }
+              </select>
+            </div>
           </div>
           
           <div class="chat-messages">
-            @for (msg of chatMessages; track msg) {
+            @for (msg of chatMessages; track $index) {
               <div class="chat-message">
-                <span class="chat-user">{{ msg.user }}</span>
-                <span class="chat-text">{{ msg.message }}</span>
-                <span class="chat-time">{{ msg.timestamp | date:'shortTime' }}</span>
+                <div class="chat-message-header">
+                  <span class="chat-user">{{ msg.user }}</span>
+                  <span class="chat-time">{{ msg.timestamp | date:'shortTime' }}</span>
+                </div>
+                <div class="chat-message-content">
+                  <span class="chat-text">{{ msg.message }}</span>
+                  <button 
+                    class="translate-btn" 
+                    (click)="translateMessage($index)"
+                    [disabled]="msg.translating"
+                    title="Translate to {{ getLanguageName(chat.targetLanguage) }}">
+                    {{ msg.translating ? '...' : '🌐' }}
+                  </button>
+                </div>
+                @if (msg.translatedText) {
+                  <div class="chat-translation">
+                    <span class="translation-label">{{ getLanguageName(chat.targetLanguage) }}:</span>
+                    {{ msg.translatedText }}
+                  </div>
+                }
               </div>
             }
             @if (chatMessages.length === 0) {
@@ -386,6 +423,16 @@ import * as signalR from '@microsoft/signalr';
       margin-bottom: 20px;
     }
 
+    .form-row {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 0;
+    }
+
+    .form-row .form-group {
+      flex: 1;
+    }
+
     .form-group {
       margin-bottom: 16px;
     }
@@ -460,7 +507,7 @@ import * as signalR from '@microsoft/signalr';
     }
 
     .chat-message {
-      padding: 8px 0;
+      padding: 10px 0;
       border-bottom: 1px solid var(--border);
     }
 
@@ -468,20 +515,70 @@ import * as signalR from '@microsoft/signalr';
       border-bottom: none;
     }
 
+    .chat-message-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
     .chat-user {
       font-weight: 600;
       color: var(--primary);
-      margin-right: 8px;
+    }
+
+    .chat-message-content {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .chat-text {
       color: var(--text-primary);
+      flex: 1;
     }
 
     .chat-time {
-      float: right;
       font-size: 0.75rem;
       color: var(--text-secondary);
+    }
+
+    .translate-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 8px;
+      cursor: pointer;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      transition: all 0.2s;
+    }
+
+    .translate-btn:hover:not(:disabled) {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+    }
+
+    .translate-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .chat-translation {
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: rgba(16, 185, 129, 0.15);
+      border-left: 3px solid #10b981;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .translation-label {
+      font-weight: 600;
+      color: #10b981;
+      margin-right: 6px;
     }
 
     .chat-empty {
@@ -763,9 +860,21 @@ export class AppComponent implements OnInit, OnDestroy {
   toasts: Array<{ id: number; type: string; title: string; message: string }> = [];
   private toastId = 0;
 
-  notification = { type: 'info', title: '', message: '' };
-  chat = { username: '', message: '' };
-  chatMessages: ChatMessage[] = [];
+  notification = { type: 'info', title: '', message: '', target: 'all' };
+  chat = { username: '', message: '', targetLanguage: 'en' };
+  chatMessages: Array<ChatMessage & { translatedText?: string; translating?: boolean }> = [];
+  
+  chatLanguages = [
+    { code: 'en', name: 'English' },
+    { code: 'es', name: 'Spanish' },
+    { code: 'fr', name: 'French' },
+    { code: 'de', name: 'German' },
+    { code: 'it', name: 'Italian' },
+    { code: 'pt', name: 'Portuguese' },
+    { code: 'zh', name: 'Chinese' },
+    { code: 'ja', name: 'Japanese' },
+    { code: 'ko', name: 'Korean' }
+  ];
   batch = { itemCount: 10 };
   currentBatch: BatchProgress | null = null;
   api = { delay: 1000, shouldFail: false, loading: false, result: null as any };
@@ -850,7 +959,8 @@ export class AppComponent implements OnInit, OnDestroy {
     this.demoApiService.sendNotification(
       this.notification.type,
       this.notification.title || 'Notification',
-      this.notification.message
+      this.notification.message,
+      this.notification.target
     ).subscribe();
   }
 
@@ -892,5 +1002,43 @@ export class AppComponent implements OnInit, OnDestroy {
 
   openDrawing(): void {
     this.router.navigate(['/drawing']);
+  }
+
+  getLanguageName(code: string): string {
+    const lang = this.chatLanguages.find(l => l.code === code);
+    return lang?.name || code;
+  }
+
+  async translateMessage(index: number): Promise<void> {
+    const msg = this.chatMessages[index];
+    if (!msg || msg.translating) return;
+
+    msg.translating = true;
+    msg.translatedText = '';
+
+    try {
+      const toCode = this.chat.targetLanguage;
+      
+      // MyMemory Translation API with auto-detect (use 'autodetect' as source)
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(msg.message)}&langpair=autodetect|${toCode}`;
+      
+      const response = await fetch(url);
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.responseStatus === 200 && data.responseData?.translatedText) {
+          msg.translatedText = data.responseData.translatedText;
+        } else {
+          msg.translatedText = '[Translation unavailable]';
+        }
+      } else {
+        msg.translatedText = '[Translation failed]';
+      }
+    } catch (error) {
+      console.error('Translation error:', error);
+      msg.translatedText = '[Translation error]';
+    } finally {
+      msg.translating = false;
+    }
   }
 }

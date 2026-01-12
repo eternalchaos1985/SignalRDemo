@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { SignalRService } from './signalr.service';
 
 @Injectable({
   providedIn: 'root'
@@ -8,10 +9,22 @@ import { Observable } from 'rxjs';
 export class DemoApiService {
   private readonly apiUrl = 'http://localhost:5000/api/demo';
 
-  constructor(private http: HttpClient) {}
+  constructor(
+    private http: HttpClient,
+    private signalRService: SignalRService
+  ) {}
 
-  sendNotification(type: string, title: string, message: string): Observable<any> {
-    return this.http.post(`${this.apiUrl}/notify`, { type, title, message });
+  sendNotification(type: string, title: string, message: string, target: string = 'all'): Observable<any> {
+    let headers = new HttpHeaders();
+    
+    if (target === 'me') {
+      const connectionId = this.signalRService.getConnectionId();
+      if (connectionId) {
+        headers = headers.set('X-SignalR-ConnectionId', connectionId);
+      }
+    }
+    
+    return this.http.post(`${this.apiUrl}/notify`, { type, title, message, target }, { headers });
   }
 
   startBatchJob(itemCount: number): Observable<any> {

@@ -85,6 +85,10 @@ export class SignalRService implements OnDestroy {
   canvasCleared$ = this.canvasCleared.asObservable();
   drawingUsers$ = this.drawingUsers.asObservable();
 
+  getConnectionId(): string | null {
+    return this.hubConnection?.connectionId ?? null;
+  }
+
   async startConnection(): Promise<void> {
     if (this.hubConnection?.state === signalR.HubConnectionState.Connected) {
       return;

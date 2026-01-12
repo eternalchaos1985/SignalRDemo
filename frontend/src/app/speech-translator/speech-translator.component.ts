@@ -74,7 +74,11 @@ interface TranscriptMessage {
             <p class="warning">⚠️ Speech recognition is not supported in this browser. Please use Chrome or Edge.</p>
           }
           
-          @if (!userName) {
+          @if (micError) {
+            <p class="error">⚠️ {{ micError }}</p>
+          }
+          
+          @if (!userName && !micError) {
             <p class="hint">Enter your name to start recording</p>
           }
         </div>
@@ -283,6 +287,16 @@ interface TranscriptMessage {
       font-size: 0.875rem;
     }
 
+    .error {
+      color: #ef4444;
+      font-size: 0.875rem;
+      background: rgba(239, 68, 68, 0.1);
+      padding: 10px 16px;
+      border-radius: 8px;
+      max-width: 400px;
+      text-align: center;
+    }
+
     .hint {
       color: var(--text-secondary);
       font-size: 0.875rem;
@@ -416,6 +430,7 @@ export class SpeechTranslatorComponent implements OnInit, OnDestroy {
   speechSupported = false;
   currentTranscript = '';
   transcriptHistory: TranscriptMessage[] = [];
+  micError = '';
 
   languages = [
     { code: 'en-US', name: 'English' },
@@ -510,11 +525,51 @@ export class SpeechTranslatorComponent implements OnInit, OnDestroy {
 
     this.recognition.onerror = (event: any) => {
       console.error('Speech recognition error:', event.error);
-      if (event.error === 'no-speech') {
-        // Restart recognition
-        if (this.isRecording) {
-          this.recognition.start();
-        }
+      
+      switch (event.error) {
+        case 'no-speech':
+          // Restart recognition if no speech detected
+          if (this.isRecording) {
+            setTimeout(() => {
+              if (this.isRecording) {
+                try {
+                  this.recognition.start();
+                } catch (e) {
+                  // Already started, ignore
+                }
+              }
+            }, 100);
+          }
+          break;
+        case 'not-allowed':
+        case 'service-not-allowed':
+          this.isRecording = false;
+          this.micError = 'Microphone access denied. Please allow microphone access in your browser settings.';
+          break;
+        case 'audio-capture':
+          this.isRecording = false;
+          this.micError = 'No microphone found or microphone is in use by another application.';
+          break;
+        case 'network':
+          this.isRecording = false;
+          this.micError = 'Network error occurred. Please check your connection.';
+          break;
+        case 'aborted':
+          // User aborted, just stop
+          this.isRecording = false;
+          break;
+        default:
+          if (this.isRecording) {
+            setTimeout(() => {
+              if (this.isRecording) {
+                try {
+                  this.recognition.start();
+                } catch (e) {
+                  // Already started, ignore
+                }
+              }
+            }, 100);
+          }
       }
     };
 
@@ -537,9 +592,24 @@ export class SpeechTranslatorComponent implements OnInit, OnDestroy {
   startRecording(): void {
     if (!this.recognition || !this.userName) return;
     
+    this.micError = ''; // Clear any previous error
     this.recognition.lang = this.sourceLanguage;
-    this.recognition.start();
-    this.isRecording = true;
+    
+    try {
+      this.recognition.start();
+      this.isRecording = true;
+    } catch (e: any) {
+      if (e.name === 'InvalidStateError') {
+        // Already started, stop and restart
+        this.recognition.stop();
+        setTimeout(() => {
+          this.recognition.start();
+          this.isRecording = true;
+        }, 100);
+      } else {
+        this.micError = 'Failed to start recording. Please try again.';
+      }
+    }
   }
 
   stopRecording(): void {

@@ -26,12 +26,31 @@ public class DemoController : ControllerBase
     [HttpPost("notify")]
     public async Task<IActionResult> SendNotification([FromBody] NotificationRequest request)
     {
-        await _hubContext.Clients.All.SendAsync("ReceiveNotification", new
+        var notification = new
         {
             type = request.Type ?? "info",
             title = request.Title ?? "Notification",
             message = request.Message
-        });
+        };
+
+        if (request.Target == "me")
+        {
+            // Get the connection ID from the request header (set by the client)
+            var connectionId = Request.Headers["X-SignalR-ConnectionId"].FirstOrDefault();
+            if (!string.IsNullOrEmpty(connectionId))
+            {
+                await _hubContext.Clients.Client(connectionId).SendAsync("ReceiveNotification", notification);
+            }
+            else
+            {
+                // Fallback to all if no connection ID provided
+                await _hubContext.Clients.All.SendAsync("ReceiveNotification", notification);
+            }
+        }
+        else
+        {
+            await _hubContext.Clients.All.SendAsync("ReceiveNotification", notification);
+        }
 
         return Ok(new { success = true, message = "Notification sent" });
     }
@@ -68,6 +87,6 @@ public class DemoController : ControllerBase
     }
 }
 
-public record NotificationRequest(string? Type, string? Title, string Message);
+public record NotificationRequest(string? Type, string? Title, string Message, string? Target);
 public record BatchRequest(int ItemCount);
 public record SimulateRequest(int DelayMs, bool ShouldFail);
