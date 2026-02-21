@@ -10,14 +10,14 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<BatchProcessingService>();
 
-// Configure CORS
+// Configure CORS - allow frontend origins
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAngular", policy =>
     {
         policy.WithOrigins(
             "http://localhost:4200",
-            "https://signalrdemo-gga6g6e3g2bhg5c9.canadacentral-01.azurewebsites.net/"  // Add your production URL
+            "https://polite-dune-00a06ab1e.4.azurestaticapps.net"  // Update this with your Static Web App URL
         )
         .AllowAnyMethod()
         .AllowAnyHeader()
@@ -27,12 +27,12 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Configure pipeline
-if (app.Environment.IsDevelopment())
+// Enable Swagger in all environments for API documentation
+app.UseSwagger();
+app.UseSwaggerUI(c =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+    c.RoutePrefix = string.Empty; // Serve Swagger UI at root
+});
 
 app.UseCors("AllowAngular");
 app.UseAuthorization();
