@@ -1,6 +1,6 @@
 export const environment = {
   production: true,
   // Update these URLs after deploying the backend to Azure
-  apiUrl: 'https://YOUR-BACKEND-APP-NAME.azurewebsites.net',
-  hubUrl: 'https://YOUR-BACKEND-APP-NAME.azurewebsites.net/hubs/notifications'
+  apiUrl: 'https://signalrdemo-gga6g6e3g2bhg5c9.canadacentral-01.azurewebsites.net',
+  hubUrl: 'https://signalrdemo-gga6g6e3g2bhg5c9.canadacentral-01./hubs/notifications'
 };
