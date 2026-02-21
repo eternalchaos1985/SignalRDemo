@@ -2,12 +2,13 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { SignalRService } from './signalr.service';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class DemoApiService {
-  private readonly apiUrl = 'http://localhost:5000/api/demo';
+  private readonly apiUrl = `${environment.apiUrl}/api/demo`;
 
   constructor(
     private http: HttpClient,

@@ -1,6 +1,7 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { BehaviorSubject, Subject } from 'rxjs';
 import * as signalR from '@microsoft/signalr';
+import { environment } from '../../environments/environment';
 
 export interface Notification {
   type: 'success' | 'error' | 'warning' | 'info';
@@ -55,7 +56,7 @@ export interface SpeechMessage {
 })
 export class SignalRService implements OnDestroy {
   private hubConnection: signalR.HubConnection | null = null;
-  private readonly hubUrl = 'http://localhost:5000/hubs/notifications';
+  private readonly hubUrl = environment.hubUrl;
 
   private connectionState = new BehaviorSubject<signalR.HubConnectionState>(
     signalR.HubConnectionState.Disconnected
