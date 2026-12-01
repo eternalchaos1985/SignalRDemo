@@ -6,6 +6,7 @@ frontend/node_modules/
 frontend/dist/
 backend/bin/
 backend/obj/
+backend/publish/
 
 # Angular cache
 frontend/.angular/
@@ -16,18 +17,21 @@ frontend/.angular/
 *.suo
 *.user
 
-# Logs
+# Logs & Deployment Archives
 *.log
 npm-debug.log*
+*.zip
 
 # OS files
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# Environment
+# Environment & Secrets
 .env
-.env.local
+.env.*
+!.env.example
 
-# Lock files (optional - you may want to keep these)
+# Lock files
 package-lock.json
 frontend/package-lock.json

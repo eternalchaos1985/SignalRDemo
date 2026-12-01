@@ -7,7 +7,22 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddSignalR();
+
+// Use Azure SignalR Service if connection string is configured, otherwise use local SignalR
+var signalRConnectionString = builder.Configuration["Azure:SignalR:ConnectionString"];
+Console.WriteLine($"Azure SignalR Connection String configured: {!string.IsNullOrEmpty(signalRConnectionString)}");
+
+if (!string.IsNullOrEmpty(signalRConnectionString))
+{
+    Console.WriteLine("Using Azure SignalR Service");
+    builder.Services.AddSignalR().AddAzureSignalR(signalRConnectionString);
+}
+else
+{
+    Console.WriteLine("Using local SignalR");
+    builder.Services.AddSignalR();
+}
+
 builder.Services.AddSingleton<BatchProcessingService>();
 
 // Configure CORS - allow frontend origins
@@ -17,7 +32,7 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins(
             "http://localhost:4200",
-            "https://polite-dune-00a06ab1e.4.azurestaticapps.net"  // Update this with your Static Web App URL
+            "https://mango-pebble-033894a0f.4.azurestaticapps.net"
         )
         .AllowAnyMethod()
         .AllowAnyHeader()
